@@ -211,6 +211,26 @@ module.exports = async function handler(req, res) {
     // Ini mencegah timeout: core data sudah tersimpan di step 7, sisanya background.
     res.status(200).json({ ok: true, resi: cnote_no, stage });
 
+    // 7a. Forward ke CRM AI — update orders + auto-generate jadwal FU
+    const CRM_WEBHOOK_URL = process.env.CRM_TRACKING_WEBHOOK_URL; // e.g. https://[crm].vercel.app/api/track-resi
+    const CRM_WEBHOOK_SECRET = process.env.CRM_TRACKING_WEBHOOK_SECRET || 'adsy-crm-track-2026';
+    if (CRM_WEBHOOK_URL) {
+      fetch(CRM_WEBHOOK_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-webhook-secret': CRM_WEBHOOK_SECRET,
+        },
+        body: JSON.stringify({
+          resi: cnote_no,
+          stage,
+          step: STAGE_STEP[stage] || 1,
+          ekspedisi: normCourier(courier),
+          status_category,
+        }),
+      }).catch(e => console.warn('[webhook] Forward ke CRM gagal (non-fatal):', e.message));
+    }
+
     // 7b. Fetch detail tracking dari API kurir — dapat masalah_kategori + records
     // Dibatasi 10 detik supaya tidak block function terlalu lama.
     // Untuk LION dengan UNDELIVERED: Mengantar push UNDELIVERED saat kurir baru mau antar
