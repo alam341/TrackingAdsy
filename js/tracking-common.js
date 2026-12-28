@@ -1172,8 +1172,18 @@ function initTrackingPage(cfg) {
 
   load();
 
-  // Auto-refresh tiap 60 detik secara silent (tanpa loading spinner)
-  setInterval(() => load(true), 60 * 1000);
+  // ── Realtime: subscribe ke tabel, reload otomatis saat ada perubahan ──────
+  // Gantikan setInterval 60 detik yang boros log ingestion.
+  // Debounce 3 detik supaya batch update (cron/webhook update banyak order) ga trigger reload berkali-kali.
+  let _rtDebounce = null;
+  const channel = _sb.channel('tracking-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'akuisisi_orders' }, () => {
+      clearTimeout(_rtDebounce);
+      _rtDebounce = setTimeout(() => load(true), 3000);
+    })
+    .subscribe();
+
+  window.addEventListener('beforeunload', () => _sb.removeChannel(channel));
 }
 
 function ensureModal() {
