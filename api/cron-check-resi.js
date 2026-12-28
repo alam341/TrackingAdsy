@@ -44,11 +44,11 @@ module.exports = async function handler(req, res) {
   try {
     rows = await sbFetch(
       `akuisisi_orders` +
-      `?select=id,ekspedisi,kota_tujuan,status_resi,status_resi_detail,cs_nama,order_date` +
+      `?select=id,ekspedisi,kota_tujuan,status_resi,status_resi_detail->>bermasalah_since,cs_nama,order_date` +
       `&ekspedisi=in.(${ekspedisiFilter})` +
       `&status_resi=not.in.(SAMPAI,RETUR)` +
       `&id=not.like.IMP-*` +
-      `&order_date=gte.${cutoff}` +
+      `&or=(order_date.gte.${cutoff},order_date.is.null)` +
       `&order=status_resi_updated_at.asc.nullsfirst` +
       `&limit=${ROWS_PER_RUN}`
     );
@@ -67,7 +67,7 @@ module.exports = async function handler(req, res) {
         // Preserve bermasalah_since saat pertama kali jadi BERMASALAH
         let detailToSave = detail;
         if (stage === 'BERMASALAH') {
-          const existingSince = row.status_resi_detail?.bermasalah_since || null;
+          const existingSince = row.bermasalah_since || null;
           const since = (row.status_resi === 'BERMASALAH' && existingSince)
             ? existingSince
             : new Date().toISOString();

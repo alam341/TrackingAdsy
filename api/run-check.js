@@ -37,7 +37,7 @@ module.exports = async function handler(req, res) {
   try {
     let query =
       `akuisisi_orders` +
-      `?select=id,ekspedisi,status_resi,status_resi_detail,order_date` +
+      `?select=id,ekspedisi,status_resi,status_resi_detail->>bermasalah_since,order_date` +
       `&ekspedisi=in.(${ekspedisiFilter})` +
       `&status_resi=not.in.(SAMPAI,RETUR,MANUAL_CEK)` +
       `&id=not.like.IMP-*` +
@@ -68,7 +68,7 @@ module.exports = async function handler(req, res) {
 
         let detailToSave = detail;
         if (stage === 'BERMASALAH') {
-          const existingSince = row.status_resi_detail?.bermasalah_since || null;
+          const existingSince = row.bermasalah_since || null;
           const since = (row.status_resi === 'BERMASALAH' && existingSince)
             ? existingSince
             : new Date().toISOString();
