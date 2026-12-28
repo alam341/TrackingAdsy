@@ -44,7 +44,7 @@ module.exports = async function handler(req, res) {
   try {
     rows = await sbFetch(
       `akuisisi_orders` +
-      `?select=id,ekspedisi,kota_tujuan,status_resi,status_resi_detail->>bermasalah_since,cs_nama,order_date` +
+      `?select=id,ekspedisi,kota_tujuan,status_resi,status_resi_detail->>bermasalah_since,order_date` +
       `&ekspedisi=in.(${ekspedisiFilter})` +
       `&status_resi=not.in.(SAMPAI,RETUR)` +
       `&id=not.like.IMP-*` +
@@ -94,7 +94,7 @@ module.exports = async function handler(req, res) {
           const caseUndel = detailToSave?.masalah_kategori || '';
           insertRoomWork({
             resi:      row.id,
-            csNama:    row.cs_nama      || '',
+            csNama:    '', // cs_nama di-resolve dari CS Input di insertRoomWork
             kota:      row.kota_tujuan  || '',
             ekspedisi: row.ekspedisi    || '',
             caseUndel,
