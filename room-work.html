@@ -957,21 +957,21 @@ async function rwLoadNotifs() {
 }
 
 // Realtime subscription — dengarkan UPDATE di room_work
+// Debounce 3 detik supaya batch update (cron-fu update banyak row) ga trigger rwLoad() berkali-kali
+let _rwRtDebounce = null;
 function rwSubscribeRealtime() {
   try {
     _sb.channel('room_work_cs_log')
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'room_work' }, payload => {
         const row = payload.new;
         if (!row.cs_log_type || !row.cs_log_at) return;
-        // Cek apakah ini upload baru (bukan update yang sudah ada)
         const existing = _notifs.find(n => n.id === row.resi);
         if (existing && existing.ts === row.cs_log_at) return;
-        // Push ke depan list
         _notifs = _notifs.filter(n => n.id !== row.resi);
         _notifs.unshift({ id: row.resi, resi: row.resi, cs_nama: row.cs_log_cs_nama, type: row.cs_log_type, ts: row.cs_log_at });
         rwUpdateBadge();
-        // Update row di tabel kalau lagi tampil
-        rwLoad();
+        clearTimeout(_rwRtDebounce);
+        _rwRtDebounce = setTimeout(() => rwLoad(), 3000);
       })
       .subscribe();
   } catch(_) {}
